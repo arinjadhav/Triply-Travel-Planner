@@ -1,5 +1,7 @@
-import os 
+import os
 import re
+import json
+import requests
 import certifi
 from dotenv import load_dotenv
 
@@ -209,6 +211,72 @@ def final_agent(state: TravelState):
         "messages": [AIMessage(content=state["itinerary"])],
         "llm_calls": state.get("llm_calls", 0)
     }
+
+
+def get_trip_map_places(answer: str) -> list[dict]:
+    """Find itinerary stops and geocode them for the Mapbox map in this request."""
+    token = os.getenv("MAPBOX_ACCESS_TOKEN", "").strip()
+    if not token.startswith("pk."):
+        raise ValueError("A Mapbox public access token is required to locate itinerary stops.")
+
+    extraction = llm.invoke([
+        SystemMessage(content=(
+            "Extract the distinct cities and towns where the trip stays or visits "
+            "in this travel itinerary. Return only a JSON array with up to 7 objects, each having "
+            "name and query string fields. Keep itinerary order. Make query specific with city/country "
+            "when available. Do not include hotels, generic regions, or places that are only mentioned "
+            "as alternatives. If no clear stops exist, return []."
+        )),
+        HumanMessage(content=answer[:18000]),
+    ])
+    raw = str(extraction.content).strip()
+    match = re.search(r"\[.*\]", raw, flags=re.DOTALL)
+    if not match:
+        return []
+    try:
+        candidates = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(candidates, list):
+        return []
+
+    places = []
+    seen = set()
+    for item in candidates[:7]:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name", "")).strip()[:100]
+        query = str(item.get("query", name)).strip()[:180]
+        key = query.casefold()
+        if not name or not query or key in seen:
+            continue
+        seen.add(key)
+
+        try:
+            response = requests.get(
+                "https://api.mapbox.com/search/geocode/v6/forward",
+                params={
+                    "q": query,
+                    "access_token": token,
+                    "autocomplete": "false",
+                    "limit": 1,
+                },
+                timeout=10,
+            )
+            response.raise_for_status()
+            results = response.json().get("features", [])
+        except (requests.RequestException, ValueError):
+            continue
+
+        if not results:
+            continue
+        try:
+            longitude, latitude = results[0]["geometry"]["coordinates"]
+            place = {"name": name, "query": query, "lat": float(latitude), "lon": float(longitude)}
+        except (KeyError, TypeError, ValueError):
+            continue
+        places.append(place)
+    return places
 
 
 # =========================

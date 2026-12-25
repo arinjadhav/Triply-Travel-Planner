@@ -2,128 +2,110 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>TripMate AI</title>
-
+    <meta name="theme-color" content="#f4f2e8">
+    <meta name="description" content="Plan flights, hotels, and itineraries with TripMate AI.">
+    <title>TripMate AI — Your next trip starts here</title>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
-
 <body>
+    <div class="page-bg" aria-hidden="true"><div class="glow glow-one"></div><div class="glow glow-two"></div></div>
 
-    <div class="page-bg">
-        <div class="gradient-circle circle-1"></div>
-        <div class="gradient-circle circle-2"></div>
-        <div class="gradient-circle circle-3"></div>
-    </div>
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="TripMate AI home">
+            <span class="brand-mark" aria-hidden="true">✈</span>
+            <span class="brand-name">tripmate<span class="brand-ai">.ai</span><small>YOUR TRAVEL SIDEKICK</small></span>
+        </a>
+        <div class="header-note"><span class="live-dot" aria-hidden="true"></span> Ready when you are</div>
+    </header>
 
     <main class="app-container">
+        <div class="main-layout">
+            <section class="hero-section" aria-labelledby="pageTitle">
+                <p class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT GREAT TRIP</p>
+                <h1 id="pageTitle">Go farther.<br><em>Plan smarter.</em></h1>
+                <p class="hero-copy">Flights, stays, and a day-by-day plan, all from one simple request. Tell TripMate what you have in mind.</p>
 
-        <section class="hero-section">
-            <div class="badge">
-                ✈️ TripMate AI — A Multi-Agent Travel Planner with LangGraph
-            </div>
-
-            <h1>
-                Plan Your Perfect Trip with AI
-            </h1>
-
-            <p>
-                Search flights, discover hotels, and generate a complete travel itinerary using a multi-agent LangGraph system.
-            </p>
-        </section>
-
-        <section class="planner-card">
-
-            <div class="card-header">
-                <div>
-                    <h2>Where do you want to go?</h2>
-                    <p>
-                        Example: Plan a complete 7 days Japan trip from Bangladesh under 2 lakhs.
-                    </p>
+                <div class="hero-perks" aria-label="Trip planner features">
+                    <span><b aria-hidden="true">↗</b> Flight ideas</span>
+                    <span><b aria-hidden="true">⌂</b> Stay suggestions</span>
+                    <span><b aria-hidden="true">✳</b> Custom itinerary</span>
                 </div>
 
-                <div class="status-pill">
-                    <span class="status-dot"></span>
-                    Online
+                <div class="route-card" aria-hidden="true">
+                    <div class="route-card-top"><span>THE WORLD IS OPEN</span><span class="route-spark">✳</span></div>
+                    <div class="route-map">
+                        <span class="route-point point-one"></span>
+                        <span class="route-dash"></span>
+                        <span class="route-plane">✈</span>
+                        <span class="route-point point-two"></span>
+                        <span class="route-label label-one">YOUR CITY</span>
+                        <span class="route-label label-two">SOMEWHERE NEW</span>
+                    </div>
+                    <div class="route-card-bottom"><strong>One idea.</strong><span>A whole trip, taking shape.</span><span class="route-arrow">↗</span></div>
                 </div>
-            </div>
+            </section>
 
-            <div class="input-area">
-                <textarea
-                    id="userInput"
-                    placeholder="Plan a complete 7 days Japan trip including flights, hotels and sightseeing under 2 lakhs..."
-                ></textarea>
+            <section class="planner-card" aria-labelledby="plannerTitle">
+                <div class="planner-topline"><span class="step-number">01</span><span>LET’S GET YOU THERE</span><span class="planner-spark" aria-hidden="true">✳</span></div>
+                <div class="card-header">
+                    <div>
+                        <h2 id="plannerTitle">Where to next?</h2>
+                        <p>Give us the details. We’ll map out the rest.</p>
+                    </div>
+                    <div class="status-pill" aria-label="AI travel planner"><span class="status-dot" aria-hidden="true"></span>AI planner</div>
+                </div>
 
-                <button id="sendBtn" onclick="sendMessage()">
-                    <span id="btnText">Generate Plan</span>
-                    <span id="btnLoader" class="loader hidden"></span>
-                </button>
-            </div>
+                <form id="travelForm" novalidate>
+                    <label class="input-label" for="userInput">YOUR TRIP, YOUR WAY</label>
+                    <textarea id="userInput" name="message" rows="5" maxlength="4000"
+                        placeholder="Try: A 7-day Japan trip from Bangladesh, with flights, hotels and sightseeing under 2 lakhs…"
+                        aria-describedby="inputHint" required></textarea>
+                    <div class="input-meta"><p id="inputHint">⌘ / Ctrl + Enter to plan</p><span id="charCount" aria-live="off">0 / 4000</span></div>
+                    <button id="sendBtn" type="submit"><span id="btnText">Build my trip</span><span class="button-arrow" aria-hidden="true">↗</span><span id="btnLoader" class="loader hidden" aria-hidden="true"></span></button>
+                </form>
 
-            <div class="quick-prompts">
-                <button onclick="setPrompt('Plan a complete 7 days Japan trip from Bangladesh including flights, hotels and sightseeing under 2 lakhs.')">
-                    Japan Trip
-                </button>
+                <div class="quick-prompts-wrap">
+                    <p class="quick-label">NEED A STARTING POINT?</p>
+                    <div class="quick-prompts" aria-label="Example trip requests">
+                        <button type="button" data-prompt="Plan a complete 7 days Japan trip from Bangladesh including flights, hotels and sightseeing under 2 lakhs."><span>🇯🇵</span> Japan</button>
+                        <button type="button" data-prompt="Plan a 5 days Dubai trip from Dhaka with flights, hotels and sightseeing."><span>🌆</span> Dubai</button>
+                        <button type="button" data-prompt="Plan a 7 days Thailand trip from Bangladesh with budget hotels and sightseeing."><span>🏝️</span> Thailand</button>
+                        <button type="button" data-prompt="Give me all country flight info."><span>🌍</span> Flights</button>
+                    </div>
+                </div>
+                <div class="planner-footnote"><span aria-hidden="true">✦</span> A good trip starts with a little curiosity.</div>
+            </section>
+        </div>
 
-                <button onclick="setPrompt('Plan a 5 days Dubai trip from Dhaka with flights, hotels and sightseeing.')">
-                    Dubai Trip
-                </button>
-
-                <button onclick="setPrompt('Plan a 7 days Thailand trip from Bangladesh with budget hotels and sightseeing.')">
-                    Thailand Trip
-                </button>
-
-                <button onclick="setPrompt('Give me all country flight info.')">
-                    Global Flights
-                </button>
-            </div>
-
-        </section>
-
-        <section id="resultSection" class="result-section hidden">
-
+        <section id="resultSection" class="result-section hidden" aria-labelledby="resultTitle">
             <div class="result-header">
-                <div>
-                    <h2>Your AI Travel Plan</h2>
-                    <p id="threadInfo">Thread ID: -</p>
-                </div>
-
-                <div class="result-actions">
-                    <button class="copy-btn" onclick="copyResult()">
-                        Copy
-                    </button>
-
-                    <button class="download-btn" onclick="downloadPDF()">
-                        Download PDF
-                    </button>
-                </div>
+                <div class="result-heading"><span class="result-kicker">YOUR ITINERARY</span><h2 id="resultTitle">The trip is taking shape.</h2><p id="threadInfo"></p></div>
+                <div class="result-actions"><button class="copy-btn" id="copyBtn" type="button">Copy plan</button><button class="download-btn" id="downloadBtn" type="button">Save as PDF <span aria-hidden="true">↗</span></button></div>
             </div>
-
-            <div id="pdfContent" class="pdf-content">
-                <h1 class="pdf-title">AI Travel Plan</h1>
-                <div id="resultBox" class="result-box"></div>
-            </div>
-
+            <section id="tripMapSection" class="trip-map-section hidden" aria-labelledby="tripMapTitle">
+                <div class="trip-map-heading">
+                    <div><span class="result-kicker">YOUR ROUTE</span><h3 id="tripMapTitle">Explore the stops</h3><p id="tripMapStatus" role="status">Finding places from your itinerary…</p></div>
+                    <span class="map-compass" aria-hidden="true">✳</span>
+                </div>
+                <div class="trip-map-layout">
+                    <div id="tripMap" class="trip-map" role="region" aria-label="Interactive map of itinerary stops"></div>
+                    <ol id="tripMapPlaces" class="trip-map-places" aria-label="Itinerary stops"></ol>
+                </div>
+            </section>
+            <div id="pdfContent" class="pdf-content"><h1 class="pdf-title">AI Travel Plan</h1><div id="resultBox" class="result-box" aria-live="polite" aria-atomic="false"></div></div>
         </section>
 
-        <section id="errorBox" class="error-box hidden"></section>
-
+        <section id="errorBox" class="error-box hidden" role="alert" tabindex="-1"></section>
+        <p id="activityStatus" class="sr-only" role="status" aria-live="polite"></p>
     </main>
 
-    <footer>
-        Built with FastAPI, LangGraph, Groq, PostgreSQL, Tavily and AviationStack
-    </footer>
+    <footer class="site-footer"><span>✈</span> TRIPMATE AI <i></i> BUILT FOR THE WAY YOU WANDER</footer>
 
-    <!-- Markdown Renderer -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-    <!-- PDF Download Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
-    <!-- Your Custom JS -->
-    <script src="/static/script.js"></script>
-
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js" defer></script>
+    <script src="/static/script.js" defer></script>
 </body>
 </html>

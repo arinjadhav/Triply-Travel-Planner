@@ -1,36 +1,54 @@
 let currentThreadId = localStorage.getItem("travel_thread_id") || null;
 let latestAnswerMarkdown = "";
 
+const form = document.getElementById("travelForm");
+const input = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const btnText = document.getElementById("btnText");
+const btnLoader = document.getElementById("btnLoader");
+const errorBox = document.getElementById("errorBox");
+const activityStatus = document.getElementById("activityStatus");
+const resultSection = document.getElementById("resultSection");
+const resultBox = document.getElementById("resultBox");
+const threadInfo = document.getElementById("threadInfo");
+const charCount = document.getElementById("charCount");
+const tripMapSection = document.getElementById("tripMapSection");
+const tripMapStatus = document.getElementById("tripMapStatus");
+const tripMapPlaces = document.getElementById("tripMapPlaces");
+let tripMap = null;
+let tripMapMarkers = [];
+
 function setPrompt(text) {
-    document.getElementById("userInput").value = text;
+    input.value = text;
+    updateCharacterCount();
+    input.focus();
+}
+
+function updateCharacterCount() {
+    charCount.textContent = `${input.value.length} / ${input.maxLength}`;
 }
 
 function setLoading(isLoading) {
-    const sendBtn = document.getElementById("sendBtn");
-    const btnText = document.getElementById("btnText");
-    const btnLoader = document.getElementById("btnLoader");
-
+    document.documentElement.classList.toggle("is-generating", isLoading);
     sendBtn.disabled = isLoading;
-
+    input.disabled = isLoading;
+    sendBtn.setAttribute("aria-busy", String(isLoading));
+    btnText.textContent = isLoading ? "Planning…" : "Generate plan";
+    btnLoader.classList.toggle("hidden", !isLoading);
     if (isLoading) {
-        btnText.classList.add("hidden");
-        btnLoader.classList.remove("hidden");
-    } else {
-        btnText.classList.remove("hidden");
-        btnLoader.classList.add("hidden");
+        activityStatus.textContent = "Generating your travel plan.";
+    } else if (activityStatus.textContent === "Generating your travel plan.") {
+        activityStatus.textContent = "";
     }
 }
 
 function showError(message) {
-    const errorBox = document.getElementById("errorBox");
-
     errorBox.textContent = message;
     errorBox.classList.remove("hidden");
+    errorBox.focus();
 }
 
 function hideError() {
-    const errorBox = document.getElementById("errorBox");
-
     errorBox.classList.add("hidden");
     errorBox.textContent = "";
 }
@@ -38,34 +56,158 @@ function hideError() {
 function showResult(answer, threadId) {
     latestAnswerMarkdown = answer;
 
-    const resultSection = document.getElementById("resultSection");
-    const resultBox = document.getElementById("resultBox");
-    const threadInfo = document.getElementById("threadInfo");
-
-    if (typeof marked !== "undefined") {
-        resultBox.innerHTML = marked.parse(answer);
+    if (typeof marked !== "undefined" && typeof DOMPurify !== "undefined") {
+        const html = marked.parse(answer, { breaks: true, gfm: true });
+        resultBox.innerHTML = DOMPurify.sanitize(html, {
+            USE_PROFILES: { html: true },
+            FORBID_TAGS: ["style", "iframe", "form", "object", "embed"]
+        });
     } else {
-        resultBox.innerText = answer;
+        // If a rendering library fails to load, show plain text rather than unsafe HTML.
+        resultBox.textContent = answer;
     }
 
-    threadInfo.textContent = `Thread ID: ${threadId}`;
-
+    threadInfo.textContent = threadId ? `Conversation: ${threadId}` : "";
     resultSection.classList.remove("hidden");
+    resultSection.classList.remove("is-visible");
+    requestAnimationFrame(() => resultSection.classList.add("is-visible"));
+    activityStatus.textContent = "Your travel plan is ready.";
+    resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    loadTripMap(answer);
+}
 
-    resultSection.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
+
+async function loadTripMap(answer) {
+    tripMapSection.classList.remove("hidden", "map-empty");
+    tripMapStatus.textContent = "Loading your route map…";
+    tripMapPlaces.replaceChildren();
+    tripMapMarkers.forEach((marker) => marker.remove());
+    tripMapMarkers = [];
+
+    if (typeof mapboxgl === "undefined") {
+        tripMapStatus.textContent = "The map library did not load. Check your connection and refresh.";
+        tripMapSection.classList.add("map-empty");
+        return;
+    }
+
+    try {
+        const configResponse = await fetch("/api/map-config");
+        const config = await configResponse.json();
+        if (!configResponse.ok || !config.success) {
+            throw new Error(config.error || "Mapbox is not configured yet.");
+        }
+        mapboxgl.accessToken = config.access_token;
+
+        tripMapStatus.textContent = "Finding places from your itinerary…";
+        const response = await fetch("/api/map-places", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ answer })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not find places for this itinerary.");
+        }
+        if (!data.places.length) {
+            tripMapStatus.textContent = "No specific city or sightseeing stops were found in this plan.";
+            tripMapSection.classList.add("map-empty");
+            return;
+        }
+
+        tripMapStatus.textContent = `${data.places.length} stops from your itinerary`;
+        if (!tripMap) {
+            tripMap = new mapboxgl.Map({
+                container: "tripMap",
+                style: "mapbox://styles/mapbox/standard",
+                center: [data.places[0].lon, data.places[0].lat],
+                zoom: 4,
+                attributionControl: true,
+                cooperativeGestures: true
+            });
+            tripMap.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "top-right");
+            tripMap.addControl(new mapboxgl.FullscreenControl(), "top-right");
+        }
+
+        tripMapPlaces.replaceChildren();
+        const points = data.places.map((place, index) => {
+            const point = [place.lon, place.lat];
+            const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(`<strong>${escapeHTML(place.name)}</strong>`);
+            const marker = new mapboxgl.Marker({ color: "#f4775c" })
+                .setLngLat(point)
+                .setPopup(popup)
+                .addTo(tripMap);
+            tripMapMarkers.push(marker);
+
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "map-stop-button";
+            const number = document.createElement("span");
+            number.className = "map-stop-number";
+            number.textContent = String(index + 1).padStart(2, "0");
+            const label = document.createElement("span");
+            label.className = "map-stop-name";
+            label.textContent = place.name;
+            button.append(number, label);
+            button.addEventListener("click", () => {
+                tripMap.flyTo({ center: point, zoom: Math.max(tripMap.getZoom(), 10), speed: 1.15 });
+                marker.togglePopup();
+            });
+            item.append(button);
+            tripMapPlaces.append(item);
+            return point;
+        });
+
+        const route = {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: points }
+        };
+        const drawRoute = () => {
+            if (tripMap.getSource("trip-route")) {
+                tripMap.getSource("trip-route").setData(route);
+            } else {
+                tripMap.addSource("trip-route", { type: "geojson", data: route });
+                tripMap.addLayer({
+                    id: "trip-route-line",
+                    type: "line",
+                    source: "trip-route",
+                    layout: { "line-join": "round", "line-cap": "round" },
+                    paint: { "line-color": "#14786f", "line-width": 3, "line-opacity": 0.85, "line-dasharray": [2, 2] }
+                });
+            }
+            if (points.length > 1) {
+                const bounds = new mapboxgl.LngLatBounds();
+                points.forEach((point) => bounds.extend(point));
+                tripMap.fitBounds(bounds, { padding: 55, maxZoom: 7, duration: 0 });
+            } else {
+                tripMap.setCenter(points[0]);
+                tripMap.setZoom(10);
+            }
+        };
+
+        if (tripMap.loaded()) drawRoute();
+        else tripMap.once("load", drawRoute);
+        window.setTimeout(() => tripMap.resize(), 150);
+    } catch (error) {
+        tripMapStatus.textContent = error instanceof Error ? error.message : "The map is unavailable right now.";
+        tripMapSection.classList.add("map-empty");
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
 }
 
 async function sendMessage() {
     hideError();
-
-    const input = document.getElementById("userInput");
     const message = input.value.trim();
 
     if (!message) {
-        showError("Please enter your travel request first.");
+        showError("Please describe your trip first.");
+        input.focus();
         return;
     }
 
@@ -74,110 +216,79 @@ async function sendMessage() {
     try {
         const response = await fetch("/api/travel", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                message: message,
-                thread_id: currentThreadId
-            })
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ message, thread_id: currentThreadId })
         });
 
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || "Something went wrong.");
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(`The server returned an unreadable response (HTTP ${response.status}). Please try again.`);
         }
 
-        currentThreadId = data.thread_id;
-        localStorage.setItem("travel_thread_id", currentThreadId);
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || `The request failed (HTTP ${response.status}). Please try again.`);
+        }
+        if (typeof data.answer !== "string" || !data.answer.trim()) {
+            throw new Error("The server returned an empty travel plan. Please try again.");
+        }
 
-        showResult(data.answer, data.thread_id);
-
+        currentThreadId = data.thread_id || null;
+        if (currentThreadId) {
+            localStorage.setItem("travel_thread_id", currentThreadId);
+        }
+        showResult(data.answer, currentThreadId);
     } catch (error) {
-        showError(error.message);
+        showError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
         setLoading(false);
     }
 }
 
-function copyResult() {
-    const resultBox = document.getElementById("resultBox");
-    const text = resultBox.innerText;
+async function copyResult() {
+    const text = resultBox.innerText.trim();
+    if (!text) return;
 
-    if (!text) {
-        return;
+    try {
+        await navigator.clipboard.writeText(text);
+        const copyBtn = document.getElementById("copyBtn");
+        const oldText = copyBtn.textContent;
+        copyBtn.textContent = "Copied";
+        activityStatus.textContent = "Travel plan copied to clipboard.";
+        window.setTimeout(() => { copyBtn.textContent = oldText; }, 1400);
+    } catch {
+        showError("Could not copy the plan. Check clipboard permissions and try again.");
     }
-
-    navigator.clipboard.writeText(text)
-        .then(() => {
-            const copyBtn = document.querySelector(".copy-btn");
-            const oldText = copyBtn.textContent;
-
-            copyBtn.textContent = "Copied!";
-
-            setTimeout(() => {
-                copyBtn.textContent = oldText;
-            }, 1400);
-        })
-        .catch(() => {
-            showError("Could not copy result.");
-        });
 }
 
 function downloadPDF() {
-    const pdfContent = document.getElementById("pdfContent");
-
-    if (!latestAnswerMarkdown || !pdfContent) {
-        showError("No travel plan available to download.");
+    if (!latestAnswerMarkdown) {
+        showError("Generate a travel plan before downloading a PDF.");
         return;
     }
 
-    const downloadBtn = document.querySelector(".download-btn");
-    const oldText = downloadBtn.textContent;
-
-    downloadBtn.textContent = "Preparing PDF...";
-    downloadBtn.disabled = true;
-
-    const options = {
-        margin: 0.5,
-        filename: "ai-travel-plan.pdf",
-        image: {
-            type: "jpeg",
-            quality: 0.98
-        },
-        html2canvas: {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: "#ffffff"
-        },
-        jsPDF: {
-            unit: "in",
-            format: "a4",
-            orientation: "portrait"
-        },
-        pagebreak: {
-            mode: ["avoid-all", "css", "legacy"]
-        }
-    };
-
-    html2pdf()
-        .set(options)
-        .from(pdfContent)
-        .save()
-        .then(() => {
-            downloadBtn.textContent = oldText;
-            downloadBtn.disabled = false;
-        })
-        .catch(() => {
-            downloadBtn.textContent = oldText;
-            downloadBtn.disabled = false;
-            showError("Could not download PDF.");
-        });
+    // Use the browser's print engine so the PDF keeps real text and clean page breaks.
+    window.print();
 }
 
-document.addEventListener("keydown", function(event) {
-    if (event.ctrlKey && event.key === "Enter") {
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendMessage();
+});
+
+document.querySelectorAll(".quick-prompts [data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => setPrompt(button.dataset.prompt));
+});
+
+document.getElementById("copyBtn").addEventListener("click", copyResult);
+document.getElementById("downloadBtn").addEventListener("click", downloadPDF);
+input.addEventListener("input", updateCharacterCount);
+document.addEventListener("keydown", (event) => {
+    if (!sendBtn.disabled && (event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
         sendMessage();
     }
 });
+
+updateCharacterCount();

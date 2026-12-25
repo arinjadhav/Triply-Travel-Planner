@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import traceback
 import uvicorn
@@ -8,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from backend import run_travel_agent
+from backend import get_trip_map_places, run_travel_agent
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -35,6 +36,10 @@ templates = Jinja2Templates(
 class TravelRequest(BaseModel):
     message: str
     thread_id: str | None = None
+
+
+class MapPlacesRequest(BaseModel):
+    answer: str
 
 
 
@@ -90,6 +95,27 @@ async def travel_planner(request_data: TravelRequest):
             }
         )
 
+
+
+@app.get("/api/map-config")
+def map_config():
+    token = os.getenv("MAPBOX_ACCESS_TOKEN", "").strip()
+    if not token.startswith("pk."):
+        return {"success": False, "error": "Add a Mapbox public token (pk.) as MAPBOX_ACCESS_TOKEN in your .env file."}
+    return {"success": True, "access_token": token}
+
+
+@app.post("/api/map-places")
+def map_places(request_data: MapPlacesRequest):
+    try:
+        places = get_trip_map_places(request_data.answer)
+        return {"success": True, "places": places}
+    except Exception as error:
+        print("MAP ERROR:", error)
+        return JSONResponse(
+            status_code=502,
+            content={"success": False, "error": "The map could not find locations for this plan."},
+        )
 
 
 @app.get("/health")
