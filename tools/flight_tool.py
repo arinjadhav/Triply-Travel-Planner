@@ -292,54 +292,39 @@ def resolve_location_to_iata(location: str):
 
 
 def find_location_mentions(query: str):
-    """
-    Finds country or city names inside a natural language query.
-    """
-
+    """Find country/city names in the order they appear in the request."""
     q = query.lower()
-    mentions = []
+    matches = []
 
-    # Country aliases
     for alias in COUNTRY_ALIASES:
-        if re.search(rf"\b{re.escape(alias)}\b", q):
-            mentions.append(alias)
+        for match in re.finditer(rf"\b{re.escape(alias)}\b", q):
+            matches.append((match.start(), alias))
 
-    # Country names from pycountry
     for country in pycountry.countries:
         name = country.name.lower()
-        if len(name) >= 4 and re.search(rf"\b{re.escape(name)}\b", q):
-            mentions.append(name)
+        if len(name) >= 4:
+            for match in re.finditer(rf"\b{re.escape(name)}\b", q):
+                matches.append((match.start(), name))
 
-    # City names from our preferred city map
     for city in CITY_MAIN_AIRPORT:
-        if re.search(rf"\b{re.escape(city)}\b", q):
-            mentions.append(city)
+        for match in re.finditer(rf"\b{re.escape(city)}\b", q):
+            matches.append((match.start(), city))
 
-    # Remove duplicate while keeping order
     unique_mentions = []
-    for item in mentions:
-        if item not in unique_mentions:
-            unique_mentions.append(item)
+    seen = set()
+    for _, location in sorted(matches, key=lambda item: item[0]):
+        if location not in seen:
+            seen.add(location)
+            unique_mentions.append(location)
 
     return unique_mentions
 
 
 def parse_route(query: str):
-    """
-    Returns:
-    dep_iata, arr_iata
-
-    Can return:
-    None, None  -> global live flights
-    DAC, NRT    -> filtered route
-    DAC, None   -> all flights from DAC
-    None, NRT   -> all flights to NRT
-    """
-
+    """Resolve a request to departure and arrival airport IATA codes."""
     q = query.strip()
     q_lower = q.lower()
 
-    # Global / all-country query
     global_keywords = [
         "all country",
         "all countries",
@@ -350,84 +335,72 @@ def parse_route(query: str):
         "worldwide flight",
         "worldwide flights",
     ]
-
     if any(keyword in q_lower for keyword in global_keywords):
         return None, None
 
-    # Direct IATA code route: DAC to NRT
     codes = re.findall(r"\b[A-Z]{3}\b", q)
-
     if len(codes) >= 2:
-        dep = codes[0].upper()
-        arr = codes[1].upper()
-        return dep, arr
+        return codes[0].upper(), codes[1].upper()
 
-    # Pattern: from X to Y
+    # Explicit route in either common word order.
     match = re.search(
-        r"\bfrom\s+(.+?)\s+\bto\s+(.+?)(?:\s+(?:on|for|under|including|with|in|at)\b|[.!?]|$)",
+        r"\bfrom\s+(.+?)\s+\bto\s+(.+?)(?=\s+(?:on|for|under|including|with|in|at|and)\b|[.!?]|$)",
         q_lower,
     )
-
     if match:
-        origin_text = match.group(1)
-        dest_text = match.group(2)
+        dep_iata = resolve_location_to_iata(match.group(1))
+        arr_iata = resolve_location_to_iata(match.group(2))
+        return dep_iata or DEFAULT_ORIGIN_IATA, arr_iata
 
-        dep_iata = resolve_location_to_iata(origin_text)
-        arr_iata = resolve_location_to_iata(dest_text)
-
-        return dep_iata, arr_iata
-
-    # Pattern: to Y from X
     match = re.search(
-        r"\bto\s+(.+?)\s+\bfrom\s+(.+?)(?:\s+(?:on|for|under|including|with|in|at)\b|[.!?]|$)",
+        r"\bto\s+(.+?)\s+\bfrom\s+(.+?)(?=\s+(?:on|for|under|including|with|in|at|and)\b|[.!?]|$)",
         q_lower,
     )
-
     if match:
-        dest_text = match.group(1)
-        origin_text = match.group(2)
+        dep_iata = resolve_location_to_iata(match.group(2))
+        arr_iata = resolve_location_to_iata(match.group(1))
+        return dep_iata or DEFAULT_ORIGIN_IATA, arr_iata
 
-        dep_iata = resolve_location_to_iata(origin_text)
-        arr_iata = resolve_location_to_iata(dest_text)
+    mentions = find_location_mentions(q)
 
-        return dep_iata, arr_iata
-
-    # Pattern: flights from X. Stop before trip details like "with hotels" so
-    # they are not mistakenly treated as part of the airport/city name.
+    # A "from X" request uses X as departure and the other mentioned place as
+    # destination, even when the destination appears earlier in the sentence.
     match = re.search(
         r"\bfrom\s+(.+?)(?=\s+(?:to|with|including|for|under|on|in|at|and)\b|[.!?]|$)",
         q_lower,
     )
-
     if match:
-        origin_text = match.group(1)
-        dep_iata = resolve_location_to_iata(origin_text)
-        return dep_iata, None
+        dep_iata = resolve_location_to_iata(match.group(1))
+        arr_iata = next(
+            (resolve_location_to_iata(place) for place in mentions
+             if resolve_location_to_iata(place) and resolve_location_to_iata(place) != dep_iata),
+            None,
+        )
+        return dep_iata or DEFAULT_ORIGIN_IATA, arr_iata
 
-    # Pattern: flights to X
+    # A "to X" request defaults its departure to the configured home airport.
     match = re.search(
         r"\bto\s+(.+?)(?=\s+(?:from|with|including|for|under|on|in|at|and)\b|[.!?]|$)",
         q_lower,
     )
-
     if match:
-        dest_text = match.group(1)
-        arr_iata = resolve_location_to_iata(dest_text)
-        return None, arr_iata
+        return DEFAULT_ORIGIN_IATA, resolve_location_to_iata(match.group(1))
 
-    # Fallback: find country/city mentions
-    mentions = find_location_mentions(q)
+    resolved = [(place, resolve_location_to_iata(place)) for place in mentions]
+    resolved = [(place, code) for place, code in resolved if code]
 
-    if len(mentions) >= 2:
-        dep_iata = resolve_location_to_iata(mentions[0])
-        arr_iata = resolve_location_to_iata(mentions[1])
+    if not resolved:
+        # Do not silently search the whole world's flight feed for an ordinary
+        # travel request that omitted a recognizable location.
+        return DEFAULT_ORIGIN_IATA, None
+
+    dep_iata = next((code for _, code in resolved if code == DEFAULT_ORIGIN_IATA), None)
+    if dep_iata:
+        arr_iata = next((code for _, code in resolved if code != dep_iata), None)
         return dep_iata, arr_iata
 
-    if len(mentions) == 1:
-        arr_iata = resolve_location_to_iata(mentions[0])
-        return DEFAULT_ORIGIN_IATA, arr_iata
-
-    return None, None
+    # If the request names destinations but no departure, use Mumbai.
+    return DEFAULT_ORIGIN_IATA, resolved[0][1]
 
 
 def format_flight(flight: dict):
