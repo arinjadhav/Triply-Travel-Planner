@@ -14,8 +14,8 @@ from backend import get_trip_map_places, run_travel_agent
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
-    title="Triply Travel Planner",
-    description="LangGraph Multi-Agent Travel Planner with FastAPI Frontend",
+    title="TripPlanner AI",
+    description="TripPlanner AI: a LangGraph multi-agent travel planner with a FastAPI frontend",
     version="1.0.0"
 )
 
@@ -122,7 +122,7 @@ def map_places(request_data: MapPlacesRequest):
 async def health_check():
     return {
         "status": "ok",
-        "message": "AI Travel Planner API is running"
+        "message": "TripPlanner AI API is running"
     }
 
 

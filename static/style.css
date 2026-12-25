@@ -46,8 +46,8 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 14px; background: var(--teal); color: #fffef9; font-size: 1.2rem; transform: rotate(-8deg); }
-.brand-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.15rem; letter-spacing: -.06em; line-height: 1; }
-.brand-ai { color: var(--coral); }
+.brand-name { display: inline-block; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 1.15rem; letter-spacing: -.06em; line-height: 1; }
+.brand-ai { color: var(--coral); letter-spacing: -.035em; }
 .brand-name small { display: block; margin-top: 6px; color: var(--muted); font: 700 .57rem 'DM Sans', sans-serif; letter-spacing: .15em; }
 .header-note { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .84rem; font-weight: 600; }
 .live-dot, .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #50a978; box-shadow: 0 0 0 4px rgba(80, 169, 120, .13); }

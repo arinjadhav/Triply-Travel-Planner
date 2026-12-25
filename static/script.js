@@ -1,3 +1,8 @@
+const APP_NAME = "TripPlanner AI";
+document.title = `${APP_NAME} — Your next trip starts here`;
+document.getElementById("brandName").textContent = APP_NAME.replace(/ AI$/, "");
+document.getElementById("footerBrand").textContent = APP_NAME.toUpperCase();
+
 let currentThreadId = localStorage.getItem("travel_thread_id") || null;
 let latestAnswerMarkdown = "";
 
@@ -33,7 +38,7 @@ function setLoading(isLoading) {
     sendBtn.disabled = isLoading;
     input.disabled = isLoading;
     sendBtn.setAttribute("aria-busy", String(isLoading));
-    btnText.textContent = isLoading ? "Planning…" : "Generate plan";
+    btnText.textContent = isLoading ? "Planning…" : "Build my trip";
     btnLoader.classList.toggle("hidden", !isLoading);
     if (isLoading) {
         activityStatus.textContent = "Generating your travel plan.";

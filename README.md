@@ -1,6 +1,6 @@
-# ✈️ Triply Travel Planner — A Multi-Agent Travel Planner with LangGraph
+# ✈️ TripPlanner AI — A Multi-Agent Travel Planner with LangGraph
 
-An open-source AI travel planner that turns a natural-language trip request into a practical travel plan with flight suggestions, hotel ideas, and a day-by-day itinerary. The project uses a multi-agent workflow built with LangGraph, LangChain, and FastAPI.
+TripPlanner AI is an open-source travel planner that turns a natural-language trip request into a practical travel plan with flight suggestions, hotel ideas, and a day-by-day itinerary. The project uses a multi-agent workflow built with LangGraph, LangChain, and FastAPI.
 
 ## Why this project?
 
@@ -67,7 +67,7 @@ DATABASE_URL=postgresql://user:password@localhost:5432/travel_db
 GROQ_API_KEY=your_groq_api_key
 AVIATIONSTACK_API_KEY=your_aviationstack_api_key
 TAVILY_API_KEY=your_tavily_api_key
-DEFAULT_ORIGIN_IATA=DAC
+DEFAULT_ORIGIN_IATA=BOM
 ```
 
 ## Installation

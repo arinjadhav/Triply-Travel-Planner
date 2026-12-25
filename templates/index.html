@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f2e8">
-    <meta name="description" content="Plan flights, hotels, and itineraries with TripMate AI.">
-    <title>TripMate AI — Your next trip starts here</title>
+    <meta name="description" content="Plan flights, hotels, and itineraries with TripPlanner AI.">
+    <title>TripPlanner AI — Your next trip starts here</title>
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -13,9 +13,9 @@
     <div class="page-bg" aria-hidden="true"><div class="glow glow-one"></div><div class="glow glow-two"></div></div>
 
     <header class="site-header">
-        <a class="brand" href="/" aria-label="TripMate AI home">
+        <a class="brand" href="/" aria-label="TripPlanner AI home">
             <span class="brand-mark" aria-hidden="true">✈</span>
-            <span class="brand-name">tripmate<span class="brand-ai">.ai</span><small>YOUR TRAVEL SIDEKICK</small></span>
+            <span class="brand-name"><span id="brandName">TripPlanner</span><span class="brand-ai"> AI</span><small>YOUR PERSONAL TRAVEL PLANNER</small></span>
         </a>
         <div class="header-note"><span class="live-dot" aria-hidden="true"></span> Ready when you are</div>
     </header>
@@ -25,7 +25,7 @@
             <section class="hero-section" aria-labelledby="pageTitle">
                 <p class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT GREAT TRIP</p>
                 <h1 id="pageTitle">Go farther.<br><em>Plan smarter.</em></h1>
-                <p class="hero-copy">Flights, stays, and a day-by-day plan, all from one simple request. Tell TripMate what you have in mind.</p>
+                <p class="hero-copy">Flights, stays, and a day-by-day plan, all from one simple request. Tell TripPlanner AI what you have in mind.</p>
 
                 <div class="hero-perks" aria-label="Trip planner features">
                     <span><b aria-hidden="true">↗</b> Flight ideas</span>
@@ -60,7 +60,7 @@
                 <form id="travelForm" novalidate>
                     <label class="input-label" for="userInput">YOUR TRIP, YOUR WAY</label>
                     <textarea id="userInput" name="message" rows="5" maxlength="4000"
-                        placeholder="Try: A 7-day Japan trip from Bangladesh, with flights, hotels and sightseeing under 2 lakhs…"
+                        placeholder="Try: A 7-day Japan trip from Mumbai, India, with flights, hotels and sightseeing under ₹2 lakh…"
                         aria-describedby="inputHint" required></textarea>
                     <div class="input-meta"><p id="inputHint">⌘ / Ctrl + Enter to plan</p><span id="charCount" aria-live="off">0 / 4000</span></div>
                     <button id="sendBtn" type="submit"><span id="btnText">Build my trip</span><span class="button-arrow" aria-hidden="true">↗</span><span id="btnLoader" class="loader hidden" aria-hidden="true"></span></button>
@@ -69,10 +69,11 @@
                 <div class="quick-prompts-wrap">
                     <p class="quick-label">NEED A STARTING POINT?</p>
                     <div class="quick-prompts" aria-label="Example trip requests">
-                        <button type="button" data-prompt="Plan a complete 7 days Japan trip from Bangladesh including flights, hotels and sightseeing under 2 lakhs."><span>🇯🇵</span> Japan</button>
-                        <button type="button" data-prompt="Plan a 5 days Dubai trip from Dhaka with flights, hotels and sightseeing."><span>🌆</span> Dubai</button>
-                        <button type="button" data-prompt="Plan a 7 days Thailand trip from Bangladesh with budget hotels and sightseeing."><span>🏝️</span> Thailand</button>
-                        <button type="button" data-prompt="Give me all country flight info."><span>🌍</span> Flights</button>
+                        <button type="button" data-prompt="Plan a 7-day Japan trip from Mumbai with flights, hotels, and sightseeing."><span>🇯🇵</span> Japan</button>
+                        <button type="button" data-prompt="Plan a 7-day USA trip from Mumbai with flights, hotels, and sightseeing."><span>🇺🇸</span> USA</button>
+                        <button type="button" data-prompt="Plan a 7-day Switzerland trip from Mumbai with flights, hotels, and sightseeing."><span>🇨🇭</span> Switzerland</button>
+                        <button type="button" data-prompt="Plan a 5-day Dubai trip from Mumbai with flights, hotels, and sightseeing."><span>🌆</span> Dubai</button>
+                        <button type="button" data-prompt="Plan a 7-day Maldives island getaway from Mumbai with flights, beach time, hotels, and sightseeing."><span>🏝️</span> Maldives</button>
                     </div>
                 </div>
                 <div class="planner-footnote"><span aria-hidden="true">✦</span> A good trip starts with a little curiosity.</div>
@@ -94,14 +95,14 @@
                     <ol id="tripMapPlaces" class="trip-map-places" aria-label="Itinerary stops"></ol>
                 </div>
             </section>
-            <div id="pdfContent" class="pdf-content"><h1 class="pdf-title">AI Travel Plan</h1><div id="resultBox" class="result-box" aria-live="polite" aria-atomic="false"></div></div>
+            <div id="pdfContent" class="pdf-content"><h1 class="pdf-title">TripPlanner AI Travel Plan</h1><div id="resultBox" class="result-box" aria-live="polite" aria-atomic="false"></div></div>
         </section>
 
         <section id="errorBox" class="error-box hidden" role="alert" tabindex="-1"></section>
         <p id="activityStatus" class="sr-only" role="status" aria-live="polite"></p>
     </main>
 
-    <footer class="site-footer"><span>✈</span> TRIPMATE AI <i></i> BUILT FOR THE WAY YOU WANDER</footer>
+    <footer class="site-footer"><span>✈</span> <span id="footerBrand">TRIPPLANNER AI</span> <i></i> BUILT FOR THE WAY YOU WANDER</footer>
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
