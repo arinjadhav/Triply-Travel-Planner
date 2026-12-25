@@ -27,6 +27,8 @@ AIRPORTS = airportsdata.load("IATA")
 
 COUNTRY_ALIASES = {
     "usa": "US",
+    "switzerland": "CH",
+    "maldives": "MV",
     "u.s.a": "US",
     "u.s.": "US",
     "america": "US",
@@ -68,6 +70,8 @@ COUNTRY_MAIN_AIRPORT = {
     "IN": "DEL",
     "JP": "NRT",
     "US": "JFK",
+    "CH": "ZRH",
+    "MV": "MLE",
     "GB": "LHR",
     "AE": "DXB",
     "SG": "SIN",
@@ -388,8 +392,12 @@ def parse_route(query: str):
 
         return dep_iata, arr_iata
 
-    # Pattern: flights from X
-    match = re.search(r"\bfrom\s+(.+?)(?:[.!?]|$)", q_lower)
+    # Pattern: flights from X. Stop before trip details like "with hotels" so
+    # they are not mistakenly treated as part of the airport/city name.
+    match = re.search(
+        r"\bfrom\s+(.+?)(?=\s+(?:to|with|including|for|under|on|in|at|and)\b|[.!?]|$)",
+        q_lower,
+    )
 
     if match:
         origin_text = match.group(1)
@@ -397,7 +405,10 @@ def parse_route(query: str):
         return dep_iata, None
 
     # Pattern: flights to X
-    match = re.search(r"\bto\s+(.+?)(?:[.!?]|$)", q_lower)
+    match = re.search(
+        r"\bto\s+(.+?)(?=\s+(?:from|with|including|for|under|on|in|at|and)\b|[.!?]|$)",
+        q_lower,
+    )
 
     if match:
         dest_text = match.group(1)
